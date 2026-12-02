@@ -1,5 +1,67 @@
 # Static tooling
 
+## GenerateBlocks-Code unter Windows prüfen
+
+### 1. Paket öffnen
+
+Entpacke das Gesamtpaket mit **Alle extrahieren…** in einen eigenen Ordner.
+Öffne im Explorer den entpackten Ordner, in dem Du `AGENTS.md`, `tools` und
+`references` siehst. Tippe in die Adressleiste `powershell` und drücke die
+Eingabetaste. Alle folgenden Befehle laufen in diesem Ordner als normaler Benutzer.
+Für die statische Blockprüfung genügen Python ab 3.10 und die Paketdateien.
+
+```powershell
+python --version
+python tools/validate_gb_block.py --strict docs/examples/homepage-package-guide.html
+```
+
+Die erste Zeile zeigt die Python-Version. Falls nur der Windows-Python-Launcher
+verfügbar ist, prüfe sie mit `py -3 --version` und ersetze bei allen Befehlen
+`python` durch `py -3`. Der zweite Befehl prüft die mitgelieferte Beispielseite.
+Erwartete Schlusszeile: `Checked 1 file(s): 0 error(s), 0 warning(s).`
+
+### 2. Deinen eigenen Block prüfen
+
+1. Öffne in WordPress die Seite im Blockeditor. Wähle im Drei-Punkte-Menü oben rechts **Code-Editor**. Kopiere den vollständigen zu prüfenden Abschnitt einschließlich der äußeren `<!-- wp:… -->`- und `<!-- /wp:… -->`-Kommentare. Bei verschachtelten Blöcken gehören alle inneren Blöcke dazu. Von Codex erzeugten Blockcode kannst Du direkt übernehmen. Kopiere nur den Blockcode ohne Markdown-Codezäune.
+2. Lege im entpackten Paket einen Ordner namens `.local` an. Speichere den kopierten Text dort als `meine-sektion.html` in UTF-8. Im Windows-Editor wähle beim Speichern den Dateityp **Alle Dateien**, damit der Dateiname auf `.html` endet. Vorhandene Exporte kannst Du direkt über ihren Pfad prüfen.
+3. Führe in derselben PowerShell aus:
+
+```powershell
+python tools/validate_gb_block.py --strict ".local/meine-sektion.html"
+$LASTEXITCODE
+```
+
+Das Werkzeug liest die Datei und meldet Befunde. Der Exitcode steht direkt
+nach der Zusammenfassung zur Verfügung. `0` bedeutet, dass die Prüfung
+bestanden wurde. `1` bedeutet, dass Fehler oder im strengen Modus auch
+Warnungen vorliegen. `2` erscheint etwa bei falschem Aufruf oder wenn ein
+angegebener Ordner keine HTML-Dateien enthält.
+
+Für alle HTML-Dateien in diesem Ordner einschließlich seiner Unterordner:
+
+```powershell
+python tools/validate_gb_block.py --strict ".local"
+```
+
+### 3. Befunde beheben und Ergebnis in WordPress prüfen
+
+| Meldung enthält | Was Du prüfen solltest |
+|---|---|
+| `htmlAttributes.href` | Vergleiche das Linkziel im öffnenden Blockkommentar mit dem `href` im gespeicherten HTML. Setze beide auf das beabsichtigte Ziel. Bei verlinkten Bildern gehört das Ziel zum umgebenden Link (`linkHtmlAttributes.href`). |
+| `styles property missing` oder `styles/css mismatch` | Vergleiche im genannten Block Selektor, Eigenschaft und gegebenenfalls Media Query. `&:hover` meint den Block selbst, `& :hover` einen Nachfahren. Das gespeicherte CSS muss dieselbe Auswahl treffen. |
+| `nested interactive markup` | Gehe zur gemeldeten Zeile und Spalte. Bei einem Button im Link behalte für ein einzelnes Ziel genau ein Bedienelement. Für zwei Aktionen verwende zwei benachbarte Bedienelemente. |
+
+Nach einer Korrektur speicherst Du die HTML-Datei und wiederholst den Befehl.
+Ohne `--strict` erhältst Du dieselben Meldungen, reine Warnungen ergeben dann
+Exitcode `0`. Für eigene neue Blöcke empfiehlt sich `--strict`.
+
+Füge den geprüften Abschnitt in den **Code-Editor** einer WordPress-Entwurfsseite
+mit den passenden GenerateBlocks-Plugins ein. Wechsle zurück zum **Visuellen Editor**,
+speichere den Entwurf und öffne ihn erneut. Prüfe, ob Gutenberg den Block ohne
+Wiederherstellungsaufforderung öffnet. Kontrolliere Linkziel, Tastaturfokus und
+Hover-Verhalten in der Vorschau. Die statische Prüfung untersucht den exportierten
+Code. Die WordPress-Installation bestimmt das tatsächliche Verhalten im Editor und Frontend.
+
 ## `validate_gb_block.py`
 
 Zero-dependency static validator.

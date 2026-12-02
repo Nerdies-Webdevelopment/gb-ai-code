@@ -17,9 +17,9 @@ from pathlib import Path
 from typing import Iterable
 
 try:
-    from .block_checks import Markup, CORE_CLASSES, first_markup, compare_styles
+    from .block_checks import Markup, CORE_CLASSES, saved_elements, attribute_errors, compare_styles
 except ImportError:
-    from block_checks import Markup, CORE_CLASSES, first_markup, compare_styles
+    from block_checks import Markup, CORE_CLASSES, saved_elements, attribute_errors, compare_styles
 
 COMMENT_RE = re.compile(
     r"<!--\s*(/?)wp:([a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)?)(?:\s+(.*?))?\s*(/?)-->",
@@ -103,7 +103,19 @@ def validate_text(text: str, label: str = "<memory>") -> list[Finding]:
 
         tag_name = attrs.get("tagName")
         fragment_end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        saved = first_markup(text[match.end():fragment_end], block_name, attrs) if not self_closing else None
+        saved, anchor = (None, None)
+        if not self_closing:
+            saved, anchor = saved_elements(text[match.end():fragment_end], block_name, attrs)
+            if block_name.startswith(('generateblocks/', 'generateblocks-pro/')):
+                if saved and 'htmlAttributes' in attrs:
+                    for message in attribute_errors(attrs['htmlAttributes'], saved[1]):
+                        findings.append(Finding("ERROR", f"{label}: {block_name} {uid or '?'}: htmlAttributes.{message}"))
+                if block_name == 'generateblocks/media' and attrs.get('linkHtmlAttributes'):
+                    if anchor is None:
+                        findings.append(Finding("ERROR", f"{label}: {uid or '?'}: linkHtmlAttributes requires a saved <a> wrapper"))
+                    else:
+                        for message in attribute_errors(attrs['linkHtmlAttributes'], anchor[1]):
+                            findings.append(Finding("ERROR", f"{label}: {uid or '?'}: linkHtmlAttributes.{message}"))
         if saved and tag_name and saved[0] != str(tag_name).lower():
             findings.append(Finding("ERROR", f"{label}: {uid or '?'}: tagName={tag_name!r} but saved markup begins with <{saved[0]}>"))
         if not self_closing and uid and block_name in CORE_CLASSES and saved:

@@ -13,7 +13,7 @@ Rules belong in `PROJECT-RULES.md`. General construction principles belong in
 ```yaml
 context_schema: 3
 last_source_inspection: 2026-09-18
-package_revision: 3.2.0
+package_revision: 3.2.1
 last_packaged: 2026-09-18
 
 child_theme:

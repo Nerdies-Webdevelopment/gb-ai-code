@@ -3,6 +3,19 @@ from tools.block_checks import compare_styles
 
 
 class StylesComparisonTests(unittest.TestCase):
+    def test_descendant_pseudo_class_is_distinct_from_root(self):
+        for structured, serialized in [('& :hover', '.x:hover'), ('&:hover', '.x :hover'),
+                                       ('&:is(.a) :focus', '.x:is(.a):focus')]:
+            with self.subTest(selector=structured):
+                result = compare_styles({structured: {'color': 'red'}}, serialized + '{color:red}', '.x')
+                self.assertTrue(any(level == 'ERROR' for level, _ in result))
+
+    def test_selector_spacing_and_quoted_values(self):
+        styles = {'& > :is( .a, .b )': {'color': 'red'}}
+        self.assertEqual(compare_styles(styles, '.x>:is(.a,.b){color:red}', '.x'), [])
+        styles = {'& [data-title="a > b"]': {'color': 'red'}}
+        self.assertTrue(any(level == 'ERROR' for level, _ in compare_styles(styles, '.x [data-title="a>b"]{color:red}', '.x')))
+
     def test_css_only_property(self):
         result = compare_styles({'color': 'red'}, '.x{color:red;padding:1px}', '.x')
         self.assertTrue(any(level == 'WARN' and 'padding' in text for level, text in result))

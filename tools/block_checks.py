@@ -19,15 +19,32 @@ class Markup(HTMLParser):
         self.tags = []
         self.errors = []
 
+    def record_start(self, tag, attrs):
+        attrs = dict(attrs)
+        self.tags.append((tag, attrs))
+        interactive = (
+            tag in {'button', 'select', 'textarea', 'label', 'details', 'iframe', 'embed'}
+            or (tag == 'a' and 'href' in attrs)
+            or (tag == 'input' and (attrs.get('type') or '').lower() != 'hidden')
+            or (tag in {'audio', 'video'} and 'controls' in attrs)
+            or (tag == 'img' and 'usemap' in attrs)
+        )
+        if interactive or tag == 'a':
+            for ancestor in reversed(self.stack):
+                if ancestor == 'a' or (ancestor == 'button' and interactive):
+                    line, column = self.getpos()
+                    self.errors.append(f'nested interactive markup: <{tag}> inside <{ancestor}> (line {line}, column {column + 1})')
+                    break
+
     def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
+        self.record_start(tag, attrs)
         if tag not in self.VOID:
             if self.stack and self.stack[-1] == tag and tag in {'li', 'p', 'dt', 'dd', 'option', 'tr', 'td', 'th'}:
                 self.stack.pop()
             self.stack.append(tag)
 
     def handle_startendtag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
+        self.record_start(tag, attrs)
 
     def handle_endtag(self, tag):
         while self.stack and self.stack[-1] != tag and self.stack[-1] in self.OPTIONAL:
@@ -52,14 +69,48 @@ CORE_CLASSES = {
 }
 
 
-def first_markup(fragment, block_name, attrs):
+def saved_elements(fragment, block_name, attrs):
+    """Return the block element and, for linked media, its separate anchor."""
     parser = Markup()
     parser.feed(fragment)
     if not parser.tags:
-        return None
+        return None, None
     if block_name == 'generateblocks/media' and attrs.get('linkHtmlAttributes'):
-        return next((item for item in parser.tags if item[0] == attrs.get('tagName', 'img')), None)
-    return parser.tags[0]
+        media = next((item for item in parser.tags if item[0] == attrs.get('tagName', 'img')), None)
+        anchor = parser.tags[0] if parser.tags[0][0] == 'a' else None
+        return media, anchor
+    return parser.tags[0], None
+
+
+BOOLEAN_ATTRIBUTES = set(
+    'allowfullscreen async autofocus autoplay checked controls default defer disabled '
+    'formnovalidate inert ismap itemscope loop multiple muted nomodule novalidate open '
+    'playsinline readonly required reversed selected'.split()
+)
+
+
+def attribute_errors(expected, saved):
+    if not isinstance(expected, dict):
+        yield 'must be an object'
+        return
+    for name, value in expected.items():
+        key = name.lower()
+        if key in BOOLEAN_ATTRIBUTES:
+            if (value is not False and value is not None) != (key in saved):
+                yield f'{name}: boolean attribute presence differs'
+        elif value is None:
+            if key in saved:
+                yield f'{name}: expected attribute to be omitted'
+        elif key not in saved:
+            yield f'{name}: missing in saved HTML'
+        else:
+            actual = saved[key] or ''
+            wanted = str(value).lower() if isinstance(value, bool) else str(value)
+            if key == 'class':
+                if not set(wanted.split()).issubset(actual.split()):
+                    yield f'{name}: missing declared class in saved HTML'
+            elif actual != wanted:
+                yield f'{name}: expected {wanted!r}, saved {actual!r}'
 
 
 def split_top(text, delimiter):
@@ -184,8 +235,24 @@ def css_rules(css, context=()):
     return result
 
 
+SELECTOR_TOKENS = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\(?:[0-9a-fA-F]{1,6}\s?|.)|\s+|.''')
+
+
 def selector_key(selector):
-    return re.sub(r'\s*([>+~])\s*', r'\1', normalize(selector))
+    """Preserve descendant combinators, escapes and quoted attribute values."""
+    parts = []
+    previous = ''
+    space = False
+    for token in SELECTOR_TOKENS.findall(selector):
+        if token.isspace():
+            space = True
+            continue
+        if space and parts and previous not in ('>', '+', '~', ',', '(') and token not in ('>', '+', '~', ',', ')'):
+            parts.append(' ')
+        parts.append(token)
+        previous = token
+        space = False
+    return ''.join(parts)
 
 
 def style_rules(styles, selector, context=()):

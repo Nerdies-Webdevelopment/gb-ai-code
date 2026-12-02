@@ -1,5 +1,12 @@
 # Änderungsverlauf
 
+## 3.2.1 – Blockvalidierung (02.12.2026)
+
+- Deklarierte HTML-Attribute werden am gespeicherten Blockelement geprüft. Bei verlinkten Medien werden Bild und Link getrennt ausgewertet.
+- Der CSS-Vergleich unterscheidet Pseudoklassen am Block von Pseudoklassen an seinen Nachfahren.
+- Verschachtelte native Bedienelemente in Links und Buttons werden mit Zeile und Spalte gemeldet.
+- Regressionstests und eine PowerShell-Anleitung in `tools/README.md` ergänzt.
+
 ## 18.09.2026 – Plugin-Erweiterung des Pakets 3.2.0
 
 - GenerateBlocks 2.4.1, Pro 2.7.1 und GP Premium 2.5.6 lokal untersucht.

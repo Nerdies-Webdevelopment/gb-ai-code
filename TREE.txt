@@ -32,8 +32,8 @@ PROJECT-RULES.md
 README.md
 START-HIER.cmd
 VALIDATION.md
-dist/generateblocks-codex-v3.2.0.sha256
-dist/generateblocks-codex-v3.2.0.zip
+dist/generateblocks-codex-v3.2.1.sha256
+dist/generateblocks-codex-v3.2.1.zip
 dist/generatepress-child-v0.4.zip
 docs/examples/homepage-package-guide.html
 docs/examples/homepage-package-guide.md

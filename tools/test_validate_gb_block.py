@@ -24,6 +24,36 @@ class ValidatorTests(unittest.TestCase):
     def test_valid_dynamic_block_and_ordinary_comment(self):
         self.assertEqual(self.levels('<!-- ordinary comment --><!-- wp:core/latest-posts {"postsToShow":3} /-->'), [])
 
+    def test_saved_anchor_checks_target_and_missing_attributes(self):
+        source = '<!-- wp:generateblocks/text {"htmlAttributes":{"href":"/kontakt/","aria-label":"Kontakt"}} --><a href="/preise/">Kontakt</a><!-- /wp:generateblocks/text -->'
+        errors = [msg for level, msg in self.levels(source) if level == 'ERROR']
+        self.assertTrue(any('htmlAttributes.href' in msg and '/preise/' in msg for msg in errors))
+        self.assertTrue(any('htmlAttributes.aria-label' in msg for msg in errors))
+
+    def test_saved_attributes_accept_html_forms(self):
+        source = '<!-- wp:generateblocks/element {"htmlAttributes":{"href":"/?a=1&b=2","class":"cta","download":"","itemscope":true,"aria-expanded":false}} --><a class="gb-element cta" download itemscope="" href="/?a=1&amp;b=2" aria-expanded="false">PDF</a><!-- /wp:generateblocks/element -->'
+        self.assertEqual(self.levels(source), [])
+        self.assertTrue(any('itemscope' in msg for _, msg in self.levels(source.replace('itemscope=""', ''))))
+
+    def test_linked_media_checks_image_and_link_independently(self):
+        block = '<!-- wp:generateblocks/media {"tagName":"img","htmlAttributes":{"alt":"Logo"},"linkHtmlAttributes":{"href":"/"}} -->'
+        end = '<!-- /wp:generateblocks/media -->'
+        self.assertEqual(self.levels(block + '<a href="/"><img alt="Logo"></a>' + end), [])
+        errors = self.levels(block + '<a href="/news/"><img alt=""></a>' + end)
+        for field in ('htmlAttributes.alt', 'linkHtmlAttributes.href'):
+            self.assertTrue(any(level == 'ERROR' and field in msg for level, msg in errors))
+        self.assertTrue(any('wrapper' in msg for _, msg in self.levels(block + '<img alt="Logo">' + end)))
+
+    def test_nested_controls_across_blocks_and_void_inputs(self):
+        for html in ('<a href="/"><span><!-- wp:html --><button>Los</button><!-- /wp:html --></span></a>',
+                     '<button><span><a href="/">Start</a></span></button>',
+                     '<a href="/"><input /></a>', '<a><span><a>Text</a></span></a>'):
+            with self.subTest(html=html):
+                self.assertTrue(any(level == 'ERROR' and 'nested interactive' in msg for level, msg in self.levels(html)))
+
+    def test_valid_control_children_and_siblings(self):
+        self.assertEqual(self.levels('<label>Name <input></label><button><span>Los</span></button><a href="/"><img alt="Start"></a>'), [])
+
     def test_mismatched_saved_closing_tag_fails(self):
         self.assertTrue(any('saved HTML' in message for _, message in self.levels(self.block(markup='<p class="gb-text-x1">Test</div>'))))
 

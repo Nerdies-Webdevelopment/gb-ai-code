@@ -1,4 +1,4 @@
-# gb-ai-code · GenerateBlocks Codex 3.2.0
+# gb-ai-code · GenerateBlocks Codex 3.2.1
 
 Ein kopierfertiges Projektpaket, mit dem Codex aus Screenshots und deinen Vorgaben
 bearbeitbare GenerateBlocks-Sektionen für WordPress erstellt. Enthalten sind
@@ -57,7 +57,7 @@ Versionen Quellen und betroffene Blöcke prüfen.
    muss bereits funktionieren, z. B. `http://localhost/nerdies2000/`.
 2. WordPress-Dateien und Datenbank sichern. Eigene `AGENTS.md`, Skills,
    `.gitignore` und vorhandene Anpassungen in `generatepress_child` abgleichen.
-3. Das Gesamtpaket `dist/generateblocks-codex-v3.2.0.zip` entpacken. Alternativ
+3. Das Gesamtpaket `dist/generateblocks-codex-v3.2.1.zip` entpacken. Alternativ
    das GitHub-Repository herunterladen und dessen äußeren Ordner öffnen.
 4. **Den Inhalt** direkt nach `C:\xampp\htdocs\nerdies2000\` kopieren, neben
    `wp-admin`, `wp-includes` und `wp-config.php`. `.agents` mitkopieren.
@@ -200,6 +200,8 @@ Gutenberg-/Frontend-Tests bleiben für konkrete erzeugte Blöcke nötig.
 
 ## 6. Werkzeuge
 
+Für Deinen ersten Blocktest unter Windows folge der [Schritt-für-Schritt-Anleitung zum Validator](tools/README.md#generateblocks-code-unter-windows-prüfen).
+
 | Befehl | Aufgabe |
 |---|---|
 | `python tools/setup_project.py` | Kopierziel und installierte Quellen kontrollieren. |
@@ -253,11 +255,11 @@ Dateien mit `git diff --cached` prüfen. Eine vorhandene `.gitignore` zusammenf�
 `python tools/build_release.py` erzeugt:
 
 ```text
-dist/generateblocks-codex-v3.2.0.zip
-dist/generateblocks-codex-v3.2.0.sha256
+dist/generateblocks-codex-v3.2.1.zip
+dist/generateblocks-codex-v3.2.1.sha256
 ```
 
-Prüfsumme: `Get-FileHash dist/generateblocks-codex-v3.2.0.zip -Algorithm SHA256`.
+Prüfsumme: `Get-FileHash dist/generateblocks-codex-v3.2.1.zip -Algorithm SHA256`.
 Das Release-ZIP ist für die Installation gedacht. Bei GitHubs „Code → Download ZIP“
 nur den Inhalt des zusätzlichen äußeren Ordners in WordPress kopieren.
 Der GitHub-Workflow prüft Paket und Release-Build unter Windows und Linux.

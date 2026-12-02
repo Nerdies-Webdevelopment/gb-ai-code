@@ -10,7 +10,7 @@ try:
 except ImportError:
     from sync_package import inventory, durable_write
 
-VERSION = '3.2.0'
+VERSION = '3.2.1'
 
 
 def release_artifact(name):
